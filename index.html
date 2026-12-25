@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Avateliê</title>
+<meta name="claude:search" content="Jogo que mede uma foto no próprio aparelho e cria um avatar 3D cartoon parecido com a pessoa. Dá para mudar rosto, cabelo, roupas e acessórios e baixar um cartão. Também monta sem foto. Visual de brinquedo, céu azul.">
+<meta name="description" content="Crie um avatar 3D com a sua cara. A foto não sai do aparelho.">
+<meta name="theme-color" content="#3f8df0">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/gabarito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<link rel="modulepreload" href="lib/three.js">
+</head>
+<body data-tela="inicio">
+<canvas id="palco" aria-label="Seu avatar em 3D. Arraste para girar."></canvas>
+
+<header id="barra">
+  <button class="redondo" id="voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span></span>
+  <button class="redondo so-editor" id="desfazer" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a6 6 0 010 12"/></svg></button>
+  <button class="redondo so-editor" id="surpresa" aria-label="Surpresa"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01"/></svg></button>
+  <button class="redondo" id="ajuda" aria-label="Privacidade e ajuda"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
+</header>
+
+<main>
+<section id="inicio">
+  <h1>Avateliê</h1>
+  <div class="acoes">
+    <button class="principal" id="comecar">Criar com foto</button>
+    <button class="segundo" id="semfoto">Montar sem foto</button>
+    <button class="segundo" id="continuar" hidden>Continuar o meu</button>
+    <p class="selo"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>A foto não sai deste aparelho.</p>
+  </div>
+</section>
+
+<section id="foto" class="cartaz">
+  <h2>Olhe de frente</h2>
+  <div class="moldura" id="visor">
+    <video id="video" playsinline muted></video>
+    <svg class="guia" viewBox="0 0 300 375" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h300v375H0zM150 62c-56 0-88 46-88 108 0 74 42 128 88 128s88-54 88-128c0-62-32-108-88-108z"/><ellipse cx="150" cy="180" rx="88" ry="118"/></svg>
+    <p id="visorAviso">Rosto dentro da forma, com luz na frente.</p>
+  </div>
+  <div class="acoes">
+    <button class="principal" id="disparo">Abrir a câmera</button>
+    <label class="segundo" id="rotuloArquivo"><input type="file" id="arquivo" accept="image/*">Escolher uma foto</label>
+  </div>
+  <p class="erro" id="erroFoto" role="alert"></p>
+</section>
+
+<section id="ver" class="cartaz">
+  <h2>Como a IA me vê</h2>
+  <div class="duas">
+    <div class="moldura"><canvas id="visao"></canvas><div class="carga" id="carga"><b id="cargaTexto">Ligando a IA</b><i><u id="cargaBarra"></u></i></div></div>
+    <div class="lado">
+      <ol id="passos">
+        <li><b>478 pontos</b><span>A IA marca pontos no seu rosto.</span></li>
+        <li><b>Medidas</b><span>Ela mede as distâncias. Não sabe quem você é.</span></li>
+        <li><b>Cores</b><span id="amostras"></span></li>
+      </ol>
+      <fieldset id="confere"><legend>A IA pode errar. Confira:</legend>
+        <div class="linha"><span>Na cabeça</span><div class="chips" id="cobreChips"></div></div>
+        <div class="linha"><span>Óculos</span><div class="chips" id="oculosChips"></div></div>
+      </fieldset>
+      <button class="principal" id="nascer" disabled>Ver meu avatar</button>
+    </div>
+  </div>
+</section>
+
+<section id="editor">
+  <nav id="abas" role="tablist"></nav>
+  <div id="opcoes"></div>
+  <button class="principal" id="pronto">Pronto</button>
+</section>
+
+<section id="cartao" class="cartaz">
+  <h2>Seu cartão</h2>
+  <div class="moldura"><img id="cartaoImg" alt="Cartão com o seu avatar"></div>
+  <input id="apelido" type="text" maxlength="14" autocomplete="off" placeholder="Nome do personagem (se quiser)" aria-label="Nome do personagem, opcional">
+  <div class="acoes"><button class="principal" id="baixar">Baixar imagem</button></div>
+  <p class="erro" id="erroCartao" role="status"></p>
+</section>
+</main>
+
+<dialog id="info">
+  <h2>Sua foto é só sua</h2>
+  <ul>
+    <li>A foto é usada só neste aparelho. Ela nunca é enviada.</li>
+    <li>Ela é apagada assim que o avatar nasce.</li>
+    <li>Ficam guardadas só as medidas e as escolhas do avatar, neste aparelho.</li>
+  </ul>
+  <h3>Para quem ensina</h3>
+  <p>Peça a autorização dos responsáveis antes de usar com a turma. Quem não quiser foto pode montar o avatar do zero. Em aparelho compartilhado, apague tudo no fim.</p>
+  <div class="acoes"><button class="principal" id="fechar">Entendi</button><button class="perigo" id="apagar">Apagar tudo</button></div>
+</dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
